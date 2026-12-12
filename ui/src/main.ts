@@ -24,7 +24,7 @@ interface SubagentView {
   priority: number;
   reasoningEffort: string;
   extraBodyJson?: string;
-  mode: 'chat' | 'readonly_agent' | 'write_agent' | 'image_gen';
+  mode: 'chat' | 'readonly_agent' | 'write_agent' | 'image_gen' | 'antigravity_image_gen';
   maxSteps: number;
   temperature?: number;
   imageSize?: string;
@@ -85,7 +85,8 @@ function priorityBadge(p: number): string {
 function modeLabel(mode: string): string {
   if (mode === 'chat') return '纯对话';
   if (mode === 'readonly_agent') return '只读检索';
-  if (mode === 'image_gen') return '生图模型';
+  if (mode === 'image_gen') return '第三方生图';
+  if (mode === 'antigravity_image_gen') return '反重力内置生图';
   return '读写执行';
 }
 
@@ -187,9 +188,9 @@ function renderSubagents() {
             </div>
             <p class="item-desc">${escapeHtml(s.description)}</p>
             <div class="item-meta">
-              <span>服务商: ${escapeHtml(pv?.name ?? '未关联')}</span>
+              <span>服务商: ${escapeHtml(s.mode === 'antigravity_image_gen' ? '反重力账号内置' : (pv?.name ?? '未关联'))}</span>
               <span>模型: <code>${escapeHtml(s.model)}</code></span>
-              <span>最大步数: ${s.maxSteps}</span>
+              ${s.mode === 'antigravity_image_gen' ? '<span>无需 API Key</span>' : `<span>最大步数: ${s.maxSteps}</span>`}
             </div>
           </div>
           <div class="item-actions">
@@ -238,25 +239,30 @@ function renderProviders() {
     .join('');
 }
 
+function syncSubagentModeVisibility() {
+  const mode = $<HTMLSelectElement>('sa-mode').value;
+  const isBuiltinImage = mode === 'antigravity_image_gen';
+  $('sa-provider-row').classList.toggle('hidden', isBuiltinImage);
+  $<HTMLSelectElement>('sa-provider').required = !isBuiltinImage;
+  $<HTMLInputElement>('sa-model').required = !isBuiltinImage;
+  $('sa-image-options').classList.toggle('hidden', mode !== 'image_gen');
+}
+
 function openSubagentForm(existing?: SubagentView) {
-  if (state.providers.length === 0) {
-    showToast('请先在「API 服务商」中添加至少一个接口。', true);
-    switchTab('providers');
-    return;
-  }
   $('subagent-form-title').textContent = existing ? '编辑子代理' : '新建子代理';
   $<HTMLInputElement>('sa-id').value = existing?.id ?? '';
   $<HTMLInputElement>('sa-name').value = existing?.name ?? '';
   $<HTMLInputElement>('sa-priority').value = String(existing?.priority ?? 60);
   $<HTMLInputElement>('sa-desc').value = existing?.description ?? '';
-  $<HTMLSelectElement>('sa-provider').value = existing?.providerId ?? state.providers[0].id;
+  $<HTMLSelectElement>('sa-provider').value = existing?.providerId ?? (state.providers[0]?.id ?? '');
   updateModelDatalist();
   $<HTMLInputElement>('sa-model').value = existing?.model ?? '';
   $<HTMLSelectElement>('sa-reasoning').value = existing?.reasoningEffort ?? 'default';
-  $<HTMLSelectElement>('sa-mode').value = existing?.mode ?? 'readonly_agent';
+  const defaultMode = existing?.mode ?? (state.providers.length === 0 ? 'antigravity_image_gen' : 'readonly_agent');
+  $<HTMLSelectElement>('sa-mode').value = defaultMode;
   $<HTMLSelectElement>('sa-image-size').value = existing?.imageSize ?? 'auto';
   $<HTMLSelectElement>('sa-image-quality').value = existing?.imageQuality ?? 'auto';
-  $('sa-image-options').classList.toggle('hidden', $<HTMLSelectElement>('sa-mode').value !== 'image_gen');
+  syncSubagentModeVisibility();
   $<HTMLInputElement>('sa-max-steps').value = String(existing?.maxSteps ?? 10);
   $<HTMLInputElement>('sa-temp').value =
     existing?.temperature !== undefined ? String(existing.temperature) : '';
@@ -367,9 +373,7 @@ function bindEvents() {
   });
 
   $('sa-provider').addEventListener('change', updateModelDatalist);
-  $('sa-mode').addEventListener('change', () => {
-    $('sa-image-options').classList.toggle('hidden', $<HTMLSelectElement>('sa-mode').value !== 'image_gen');
-  });
+  $('sa-mode').addEventListener('change', syncSubagentModeVisibility);
 
   $('btn-sa-fetch-models').addEventListener('click', async () => {
     const providerId = $<HTMLSelectElement>('sa-provider').value;
@@ -399,16 +403,21 @@ function bindEvents() {
         return;
       }
     }
+    const mode = $<HTMLSelectElement>('sa-mode').value;
+    if (mode !== 'antigravity_image_gen' && !$<HTMLSelectElement>('sa-provider').value) {
+      showToast('请先在「API 服务商」中添加至少一个第三方接口。', true);
+      return;
+    }
     try {
       const next = await callAppTool<HubState>('app_save_subagent', {
         id: $<HTMLInputElement>('sa-id').value || undefined,
         name: $<HTMLInputElement>('sa-name').value,
         priority: Number($<HTMLInputElement>('sa-priority').value),
         description: $<HTMLInputElement>('sa-desc').value,
-        providerId: $<HTMLSelectElement>('sa-provider').value,
-        model: $<HTMLInputElement>('sa-model').value,
+        providerId: mode === 'antigravity_image_gen' ? 'antigravity-builtin' : $<HTMLSelectElement>('sa-provider').value,
+        model: mode === 'antigravity_image_gen' ? 'image-generator' : $<HTMLInputElement>('sa-model').value,
         reasoningEffort: $<HTMLSelectElement>('sa-reasoning').value,
-        mode: $<HTMLSelectElement>('sa-mode').value,
+        mode,
         maxSteps: Number($<HTMLInputElement>('sa-max-steps').value),
         temperature: tempVal ? Number(tempVal) : undefined,
         imageSize:

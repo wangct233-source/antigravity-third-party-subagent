@@ -7,7 +7,12 @@ export type ReasoningEffort =
   | 'high'
   | 'xhigh';
 
-export type SubagentMode = 'chat' | 'readonly_agent' | 'write_agent' | 'image_gen';
+export type SubagentMode =
+  | 'chat'
+  | 'readonly_agent'
+  | 'write_agent'
+  | 'image_gen'
+  | 'antigravity_image_gen';
 
 export interface ProviderConfig {
   id: string;

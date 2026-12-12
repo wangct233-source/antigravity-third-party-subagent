@@ -25,6 +25,7 @@ This plugin exposes user-configured third-party model subagents via MCP tools (`
      - `readonly_agent`: can inspect files in `workspace_root` using `list_dir`, `read_file`, and `grep_search`. Always pass `workspace_root` when calling it on a codebase task.
      - `write_agent`: can also edit files and run commands in `workspace_root`. Only use when edits/execution by that subagent are desired.
      - `image_gen`: calls an OpenAI-compatible image generation endpoint (`/images/generations`) and saves the generated image(s) into `workspace_root/<output_dir>` (default `generated-images`). Always pass `workspace_root` (and `output_dir` if a specific folder is desired).
+     - `antigravity_image_gen`: uses the user's own Antigravity account built-in `image-generator` subagent (no third-party API key required). When selected, **do not** call `subagent_run`; instead directly call Antigravity's native `invoke_subagent(TypeName: "image-generator", Role: <agent.name>, Prompt: <combined systemPrompt + task>)`.
 
 3. **Delegate & follow up**:
    - Call `subagent_run` with `agent_id`, a clear `prompt`, and (if applicable) `workspace_root` and `context_files`.

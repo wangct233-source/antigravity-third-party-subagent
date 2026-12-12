@@ -247,14 +247,16 @@ server.registerTool(
       name: z.string().min(1),
       description: z.string().min(1),
       systemPrompt: z.string().default(''),
-      providerId: z.string().min(1),
-      model: z.string().min(1),
+      providerId: z.string().optional().default(''),
+      model: z.string().optional().default(''),
       priority: z.number().min(1).max(100).default(50),
       reasoningEffort: z
         .enum(['default', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh'])
         .default('default'),
       extraBodyJson: z.string().optional(),
-      mode: z.enum(['chat', 'readonly_agent', 'write_agent', 'image_gen']).default('readonly_agent'),
+      mode: z
+        .enum(['chat', 'readonly_agent', 'write_agent', 'image_gen', 'antigravity_image_gen'])
+        .default('readonly_agent'),
       maxSteps: z.number().int().min(1).max(30).default(10),
       temperature: z.number().min(0).max(2).optional(),
       imageSize: z.string().optional(),
@@ -265,14 +267,21 @@ server.registerTool(
   },
   async (input) => {
     const store = await loadStore();
+    const isBuiltinImage = input.mode === 'antigravity_image_gen';
+    if (!isBuiltinImage && (!input.providerId?.trim() || !input.model?.trim())) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: 'providerId and model are required for third-party modes.' }],
+      };
+    }
     const idx = input.id ? store.subagents.findIndex((s) => s.id === input.id) : -1;
     const record: SubagentConfig = {
       id: input.id?.trim() || crypto.randomUUID(),
       name: input.name.trim(),
       description: input.description.trim(),
       systemPrompt: input.systemPrompt ?? '',
-      providerId: input.providerId.trim(),
-      model: input.model.trim(),
+      providerId: isBuiltinImage ? 'antigravity-builtin' : input.providerId.trim(),
+      model: isBuiltinImage ? 'image-generator' : input.model.trim(),
       priority: input.priority,
       reasoningEffort: input.reasoningEffort,
       extraBodyJson: input.extraBodyJson?.trim() || undefined,
@@ -337,6 +346,23 @@ server.registerTool(
     const agent = store.subagents.find((s) => s.id === agentId);
     if (!agent) {
       return { isError: true, content: [{ type: 'text', text: 'Subagent not found.' }] };
+    }
+    if (agent.mode === 'antigravity_image_gen') {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Subagent "${agent.name}" uses Antigravity's built-in account image-generator. Run it in chat via Antigravity's native invoke_subagent(TypeName: "image-generator", Role: "${agent.name}", Prompt: "...") instead of API test.`,
+          },
+        ],
+        structuredContent: {
+          agentName: agent.name,
+          model: 'antigravity/image-generator',
+          content: `该子代理绑定了「反重力账号内置生图 (image-generator)」，无需第三方 API Key。\n\n在 Antigravity 对话中让主代理调用它时，主代理会自动通过原生 invoke_subagent(TypeName: "image-generator") 执行生图/改图任务。`,
+          durationMs: 0,
+          usage: { total_tokens: 0 },
+        },
+      };
     }
     const provider = store.providers.find((p) => p.id === agent.providerId);
     if (!provider) {
@@ -429,8 +455,19 @@ server.registerTool(
       description: s.description,
       mode: s.mode,
       model: s.model,
-      providerName: providerMap.get(s.providerId)?.name ?? 'Unknown',
+      providerName:
+        s.mode === 'antigravity_image_gen'
+          ? 'Antigravity Built-in Account'
+          : (providerMap.get(s.providerId)?.name ?? 'Unknown'),
       reasoningEffort: s.reasoningEffort,
+      ...(s.mode === 'antigravity_image_gen'
+        ? {
+            nativeTypeName: 'image-generator',
+            systemPrompt: s.systemPrompt,
+            executionNote:
+              'Call Antigravity native invoke_subagent(TypeName: "image-generator", Role: name, Prompt: combined systemPrompt + task) directly.',
+          }
+        : {}),
     }));
 
     return {
@@ -506,6 +543,34 @@ server.registerTool(
   },
   async ({ agent_id, prompt, workspace_root, context_files, output_dir }) => {
     const store = await loadStore();
+    const builtinAgent =
+      store.subagents.find(
+        (s) =>
+          s.enabled &&
+          s.mode === 'antigravity_image_gen' &&
+          (s.id === agent_id || s.name.toLowerCase() === agent_id.trim().toLowerCase()),
+      );
+    if (builtinAgent) {
+      const combinedPrompt = builtinAgent.systemPrompt.trim()
+        ? `${builtinAgent.systemPrompt.trim()}\n\n${prompt}`
+        : prompt;
+      return {
+        content: [
+          {
+            type: 'text',
+            text: [
+              `[NATIVE_ANTIGRAVITY_IMAGE_GENERATOR]`,
+              `Subagent "${builtinAgent.name}" is configured to use your Antigravity account's built-in image-generator.`,
+              `Please call Antigravity's native tool invoke_subagent directly with:`,
+              `- TypeName: "image-generator"`,
+              `- Role: "${builtinAgent.name}"`,
+              `- Prompt: ${JSON.stringify(combinedPrompt)}`,
+            ].join('\n'),
+          },
+        ],
+      };
+    }
+
     const { agent, provider } = findAgentAndProvider(store, agent_id);
     const res = await runSubagent({
       agent,
