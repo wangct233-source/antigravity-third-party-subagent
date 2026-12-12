@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>子代理中心 (Subagent Hub)</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>子代理中心</h1>
+          <span class="subtitle">管理第三方 OpenAI 兼容模型子代理、模型列表、思考深度与调度优先级</span>
+        </div>
+        <nav class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="subagents">子代理列表</button>
+          <button class="tab-btn" data-tab="providers">API 服务商</button>
+          <button class="tab-btn" data-tab="test">快速测试</button>
+        </nav>
+      </header>
+
+      <div id="toast" class="toast hidden"></div>
+
+      <main class="content">
+        <!-- Tab 1: Subagents -->
+        <section id="tab-subagents" class="tab-panel active">
+          <div class="section-header">
+            <div>
+              <h2>已配置子代理 <span id="subagent-count" class="badge">0</span></h2>
+              <p class="hint">主代理会根据「作用描述」和「优先级（数值越高越优先）」按需委派任务。</p>
+            </div>
+            <button id="btn-new-subagent" class="btn btn-primary">+ 新建子代理</button>
+          </div>
+
+          <div id="subagent-form-card" class="card form-card hidden">
+            <h3 id="subagent-form-title">新建子代理</h3>
+            <form id="subagent-form">
+              <input type="hidden" id="sa-id" />
+              <div class="grid-2">
+                <div class="field">
+                  <label for="sa-name">子代理名称 *</label>
+                  <input id="sa-name" type="text" required placeholder="例如：架构审校官" />
+                </div>
+                <div class="field">
+                  <label for="sa-priority">优先级 (1-100，越高越优先) *</label>
+                  <div class="priority-row">
+                    <input id="sa-priority" type="number" min="1" max="100" value="60" required />
+                    <button type="button" class="btn-chip" data-prio="95">P0 (95)</button>
+                    <button type="button" class="btn-chip" data-prio="60">P1 (60)</button>
+                    <button type="button" class="btn-chip" data-prio="30">P2 (30)</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="sa-desc">作用与适用场景（主代理路由依据）*</label>
+                <input
+                  id="sa-desc"
+                  type="text"
+                  required
+                  placeholder="例如：擅长复杂逻辑推理与安全漏洞排查，适合在修改核心代码前进行深度评审"
+                />
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label for="sa-provider">API 服务商 *</label>
+                  <select id="sa-provider" required></select>
+                </div>
+                <div class="field">
+                  <label for="sa-model">
+                    模型 ID *
+                    <button type="button" id="btn-sa-fetch-models" class="link-btn">拉取该 API 模型</button>
+                  </label>
+                  <input
+                    id="sa-model"
+                    type="text"
+                    list="sa-model-list"
+                    required
+                    placeholder="选择或手动输入模型 ID"
+                  />
+                  <datalist id="sa-model-list"></datalist>
+                </div>
+              </div>
+
+              <div class="grid-3">
+                <div class="field">
+                  <label for="sa-reasoning">思考深度 (Reasoning Effort)</label>
+                  <select id="sa-reasoning">
+                    <option value="default">默认（不传参）</option>
+                    <option value="none">关闭 (none)</option>
+                    <option value="minimal">极低 (minimal)</option>
+                    <option value="low">低 (low)</option>
+                    <option value="medium">中 (medium)</option>
+                    <option value="high">高 (high)</option>
+                    <option value="xhigh">极高 (xhigh)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sa-mode">能力权限模式</label>
+                  <select id="sa-mode">
+                    <option value="readonly_agent">只读代码库 (readonly_agent)</option>
+                    <option value="chat">纯对话评审 (chat)</option>
+                    <option value="write_agent">可读写与命令 (write_agent)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sa-max-steps">最大工具步数</label>
+                  <input id="sa-max-steps" type="number" min="1" max="30" value="10" />
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label for="sa-temp">Temperature（可选，留空用默认）</label>
+                  <input id="sa-temp" type="number" step="0.1" min="0" max="2" placeholder="例如 0.2" />
+                </div>
+                <div class="field">
+                  <label for="sa-extra">自定义扩展参数 JSON（可选，如 thinking）</label>
+                  <input id="sa-extra" type="text" placeholder='例如：{"enable_thinking": true}' />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="sa-system">系统提示词 (System Prompt)</label>
+                <textarea
+                  id="sa-system"
+                  rows="3"
+                  placeholder="定义该子代理的角色定位、分析框架与输出规范..."
+                ></textarea>
+              </div>
+
+              <div class="form-actions">
+                <label class="checkbox-label">
+                  <input id="sa-enabled" type="checkbox" checked />
+                  启用此子代理
+                </label>
+                <div class="spacer"></div>
+                <button type="button" id="btn-cancel-subagent" class="btn btn-secondary">取消</button>
+                <button type="submit" class="btn btn-primary">保存子代理</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="subagent-list" class="card-list"></div>
+        </section>
+
+        <!-- Tab 2: Providers -->
+        <section id="tab-providers" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h2>API 服务商 <span id="provider-count" class="badge">0</span></h2>
+              <p class="hint">支持任何 OpenAI 兼容协议接口（OpenAI / DeepSeek / OpenRouter / 中转站 / 本地 Ollama）。</p>
+            </div>
+            <button id="btn-new-provider" class="btn btn-primary">+ 添加服务商</button>
+          </div>
+
+          <div id="provider-form-card" class="card form-card hidden">
+            <h3 id="provider-form-title">添加 API 服务商</h3>
+            <form id="provider-form">
+              <input type="hidden" id="pv-id" />
+              <div class="grid-2">
+                <div class="field">
+                  <label for="pv-name">名称 *</label>
+                  <input id="pv-name" type="text" required placeholder="例如：DeepSeek 官方" />
+                </div>
+                <div class="field">
+                  <label for="pv-url">Base URL *</label>
+                  <input
+                    id="pv-url"
+                    type="url"
+                    required
+                    placeholder="https://api.openai.com/v1"
+                  />
+                </div>
+              </div>
+              <div class="field">
+                <label for="pv-key">API Key <span id="pv-key-hint" class="hint-inline"></span></label>
+                <input id="pv-key" type="password" placeholder="sk-..." autocomplete="off" />
+              </div>
+
+              <div id="pv-fetched-preview" class="fetched-preview hidden"></div>
+
+              <div class="form-actions">
+                <button type="button" id="btn-pv-test-fetch" class="btn btn-secondary">
+                  拉取支持模型
+                </button>
+                <div class="spacer"></div>
+                <button type="button" id="btn-cancel-provider" class="btn btn-secondary">取消</button>
+                <button type="submit" class="btn btn-primary">保存服务商</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="provider-list" class="card-list"></div>
+        </section>
+
+        <!-- Tab 3: Quick Test -->
+        <section id="tab-test" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h2>快速测试</h2>
+              <p class="hint">直接向已配置的第三方子代理发送测试提示词，验证模型响应、思考深度与连通性。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="field">
+              <label for="test-agent-select">选择子代理</label>
+              <select id="test-agent-select"></select>
+            </div>
+            <div class="field">
+              <label for="test-prompt">测试提示词</label>
+              <textarea
+                id="test-prompt"
+                rows="3"
+                placeholder="输入一条测试问题，例如：请用三句话介绍你的职责与专长。"
+              ></textarea>
+            </div>
+            <div class="form-actions">
+              <div class="spacer"></div>
+              <button id="btn-run-test" class="btn btn-primary">发送测试</button>
+            </div>
+          </div>
+
+          <div id="test-result-card" class="card hidden">
+            <div class="result-meta" id="test-result-meta"></div>
+            <details id="test-reasoning-wrap" class="reasoning-box hidden">
+              <summary>模型思考过程 (Reasoning)</summary>
+              <pre id="test-reasoning-text"></pre>
+            </details>
+            <pre id="test-result-text" class="result-text"></pre>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

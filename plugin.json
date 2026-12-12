@@ -1,0 +1,12 @@
+{
+  "name": "third-party-subagent",
+  "displayName": "子代理中心 (Subagent Hub)",
+  "version": "0.1.0",
+  "description": "Manage and delegate tasks to third-party OpenAI-compatible AI models as subagents with custom roles, priorities, reasoning depth, and workspace tools.",
+  "repository": "https://github.com/wangct233-source/antigravity-third-party-subagent",
+  "suggestedPrompts": [
+    "列出当前已配置的第三方子代理",
+    "让高优先级的审查子代理检查当前代码变更",
+    "打开子代理中心管理界面"
+  ]
+}
