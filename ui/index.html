@@ -10,7 +10,11 @@
     <div id="app">
       <header class="topbar">
         <div class="topbar-title">
-          <h1>子代理中心</h1>
+          <div class="title-row">
+            <h1>子代理中心</h1>
+            <span id="app-version" class="badge">v0.2.0</span>
+            <button id="btn-check-update" class="btn btn-sm">检查更新</button>
+          </div>
           <span class="subtitle">管理第三方 OpenAI 兼容模型子代理、模型列表、思考深度与调度优先级</span>
         </div>
         <nav class="tabs" role="tablist">
@@ -19,6 +23,17 @@
           <button class="tab-btn" data-tab="test">快速测试</button>
         </nav>
       </header>
+
+      <div id="update-banner" class="update-banner hidden">
+        <div class="update-info">
+          <strong id="update-title">发现新版本</strong>
+          <span id="update-notes" class="hint-inline"></span>
+        </div>
+        <div class="update-actions">
+          <button id="btn-apply-update" class="btn btn-sm btn-primary">立即热更新</button>
+          <button id="btn-dismiss-update" class="btn btn-sm">稍后</button>
+        </div>
+      </div>
 
       <div id="toast" class="toast hidden"></div>
 

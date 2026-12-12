@@ -15,6 +15,7 @@ import {
   sortSubagentsByPriority,
 } from './store.js';
 import type { ProviderConfig, SubagentConfig } from './types.js';
+import { applyHotUpdate, checkForUpdates, getCurrentVersion } from './updater.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_URI = 'ui://subagent-hub/app.html';
@@ -60,8 +61,9 @@ server.registerResource(
 );
 
 async function getUiStatePayload() {
-  const store = await loadStore();
+  const [store, version] = await Promise.all([loadStore(), getCurrentVersion()]);
   return {
+    version,
     dataDir: DATA_DIR,
     providers: store.providers.map(sanitizeProviderForUi),
     subagents: sortSubagentsByPriority(store.subagents),
@@ -351,6 +353,54 @@ server.registerTool(
         ...res,
         durationMs,
       },
+    };
+  },
+);
+
+server.registerTool(
+  'app_check_update',
+  {
+    title: 'Check Plugin Update',
+    description: 'App-only: check GitHub Releases for a newer plugin version',
+    inputSchema: {},
+    _meta: APP_ONLY_META,
+  },
+  async () => {
+    const info = await checkForUpdates();
+    return {
+      content: [
+        {
+          type: 'text',
+          text: info.hasUpdate
+            ? `New version available: v${info.latestVersion} (current: v${info.currentVersion})`
+            : `Already on latest version (v${info.currentVersion}).`,
+        },
+      ],
+      structuredContent: info as unknown as Record<string, unknown>,
+    };
+  },
+);
+
+server.registerTool(
+  'app_apply_update',
+  {
+    title: 'Apply Plugin Hot Update',
+    description: 'App-only: download and apply the latest release zip in-place without losing config',
+    inputSchema: {
+      assetUrl: z.string().optional(),
+    },
+    _meta: APP_ONLY_META,
+  },
+  async ({ assetUrl }) => {
+    const result = await applyHotUpdate(assetUrl);
+    return {
+      content: [
+        {
+          type: 'text',
+          text: `Updated to v${result.updatedTo}.`,
+        },
+      ],
+      structuredContent: result as unknown as Record<string, unknown>,
     };
   },
 );

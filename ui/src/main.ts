@@ -31,12 +31,24 @@ interface SubagentView {
 }
 
 interface HubState {
+  version?: string;
   providers: ProviderView[];
   subagents: SubagentView[];
 }
 
-const app = new App({ name: 'Subagent Hub', version: '0.1.0' }, {});
+interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  releaseUrl: string;
+  releaseNotes: string;
+  assetUrl?: string;
+  assetName?: string;
+}
+
+const app = new App({ name: 'Subagent Hub', version: '0.2.0' }, {});
 let state: HubState = { providers: [], subagents: [] };
+let pendingUpdate: UpdateInfo | null = null;
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -90,6 +102,9 @@ async function callAppTool<T = unknown>(name: string, args: Record<string, unkno
 
 function applyState(next: Partial<HubState> | undefined) {
   if (!next) return;
+  if (next.version) {
+    $('app-version').textContent = `v${next.version}`;
+  }
   if (Array.isArray(next.providers)) state.providers = next.providers;
   if (Array.isArray(next.subagents)) state.subagents = next.subagents;
   renderAll();
@@ -277,6 +292,60 @@ function bindEvents() {
   });
 
   $('btn-new-subagent').addEventListener('click', () => openSubagentForm());
+
+  $('btn-check-update').addEventListener('click', async () => {
+    const btn = $<HTMLButtonElement>('btn-check-update');
+    btn.disabled = true;
+    btn.textContent = '检查中...';
+    try {
+      const info = await callAppTool<UpdateInfo>('app_check_update');
+      $('app-version').textContent = `v${info.currentVersion}`;
+      if (info.hasUpdate) {
+        pendingUpdate = info;
+        $('update-title').textContent = `发现新版本 v${info.latestVersion}（当前 v${info.currentVersion}）`;
+        $('update-notes').textContent = info.releaseNotes
+          ? info.releaseNotes.split(/\r?\n/).slice(0, 2).join(' ')
+          : '点击右侧按钮一键热更新。';
+        $('update-banner').classList.remove('hidden');
+      } else {
+        $('update-banner').classList.add('hidden');
+        showToast(`当前已是最新版本 v${info.currentVersion}。`);
+      }
+    } catch (err) {
+      showToast(`检查更新失败: ${err instanceof Error ? err.message : String(err)}`, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '检查更新';
+    }
+  });
+
+  $('btn-dismiss-update').addEventListener('click', () => {
+    $('update-banner').classList.add('hidden');
+  });
+
+  $('btn-apply-update').addEventListener('click', async () => {
+    const btn = $<HTMLButtonElement>('btn-apply-update');
+    btn.disabled = true;
+    btn.textContent = '更新中...';
+    try {
+      const res = await callAppTool<{ updatedTo: string; restartedMcp: boolean }>(
+        'app_apply_update',
+        pendingUpdate?.assetUrl ? { assetUrl: pendingUpdate.assetUrl } : {},
+      );
+      $('app-version').textContent = `v${res.updatedTo}`;
+      $('update-banner').classList.add('hidden');
+      showToast(
+        res.restartedMcp
+          ? `已热更新至 v${res.updatedTo}，服务端已自动重载，重新打开面板即可生效。`
+          : `已热更新至 v${res.updatedTo}！前端已就绪，请在 MCP Servers 中刷新一次或重开窗口使服务端生效。`,
+      );
+    } catch (err) {
+      showToast(`热更新失败: ${err instanceof Error ? err.message : String(err)}`, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '立即热更新';
+    }
+  });
   $('btn-cancel-subagent').addEventListener('click', () =>
     $('subagent-form-card').classList.add('hidden'),
   );
