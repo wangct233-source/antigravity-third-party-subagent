@@ -24,9 +24,11 @@ interface SubagentView {
   priority: number;
   reasoningEffort: string;
   extraBodyJson?: string;
-  mode: 'chat' | 'readonly_agent' | 'write_agent';
+  mode: 'chat' | 'readonly_agent' | 'write_agent' | 'image_gen';
   maxSteps: number;
   temperature?: number;
+  imageSize?: string;
+  imageQuality?: string;
   enabled: boolean;
 }
 
@@ -83,6 +85,7 @@ function priorityBadge(p: number): string {
 function modeLabel(mode: string): string {
   if (mode === 'chat') return '纯对话';
   if (mode === 'readonly_agent') return '只读检索';
+  if (mode === 'image_gen') return '生图模型';
   return '读写执行';
 }
 
@@ -251,6 +254,9 @@ function openSubagentForm(existing?: SubagentView) {
   $<HTMLInputElement>('sa-model').value = existing?.model ?? '';
   $<HTMLSelectElement>('sa-reasoning').value = existing?.reasoningEffort ?? 'default';
   $<HTMLSelectElement>('sa-mode').value = existing?.mode ?? 'readonly_agent';
+  $<HTMLSelectElement>('sa-image-size').value = existing?.imageSize ?? 'auto';
+  $<HTMLSelectElement>('sa-image-quality').value = existing?.imageQuality ?? 'auto';
+  $('sa-image-options').classList.toggle('hidden', $<HTMLSelectElement>('sa-mode').value !== 'image_gen');
   $<HTMLInputElement>('sa-max-steps').value = String(existing?.maxSteps ?? 10);
   $<HTMLInputElement>('sa-temp').value =
     existing?.temperature !== undefined ? String(existing.temperature) : '';
@@ -361,6 +367,9 @@ function bindEvents() {
   });
 
   $('sa-provider').addEventListener('change', updateModelDatalist);
+  $('sa-mode').addEventListener('change', () => {
+    $('sa-image-options').classList.toggle('hidden', $<HTMLSelectElement>('sa-mode').value !== 'image_gen');
+  });
 
   $('btn-sa-fetch-models').addEventListener('click', async () => {
     const providerId = $<HTMLSelectElement>('sa-provider').value;
@@ -402,6 +411,14 @@ function bindEvents() {
         mode: $<HTMLSelectElement>('sa-mode').value,
         maxSteps: Number($<HTMLInputElement>('sa-max-steps').value),
         temperature: tempVal ? Number(tempVal) : undefined,
+        imageSize:
+          $<HTMLSelectElement>('sa-mode').value === 'image_gen'
+            ? $<HTMLSelectElement>('sa-image-size').value
+            : undefined,
+        imageQuality:
+          $<HTMLSelectElement>('sa-mode').value === 'image_gen'
+            ? $<HTMLSelectElement>('sa-image-quality').value
+            : undefined,
         extraBodyJson: extraVal || undefined,
         systemPrompt: $<HTMLTextAreaElement>('sa-system').value,
         enabled: $<HTMLInputElement>('sa-enabled').checked,
@@ -535,6 +552,12 @@ function bindEvents() {
         model: string;
         content: string;
         reasoningContent?: string;
+        generatedImages?: Array<{
+          filePath: string;
+          mimeType: string;
+          revisedPrompt?: string;
+          dataUrl?: string;
+        }>;
         durationMs: number;
         usage: { total_tokens: number };
       }>('app_test_subagent', { agentId, prompt });
@@ -549,6 +572,24 @@ function bindEvents() {
         $('test-reasoning-wrap').classList.add('hidden');
       }
       $('test-result-text').textContent = res.content || '(空响应)';
+
+      const imgGrid = $('test-image-grid');
+      if (res.generatedImages && res.generatedImages.length > 0) {
+        imgGrid.classList.remove('hidden');
+        imgGrid.innerHTML = res.generatedImages
+          .map(
+            (img) => `
+              <div class="image-card">
+                ${img.dataUrl ? `<img src="${img.dataUrl}" alt="Generated image" />` : ''}
+                <div class="image-path">${escapeHtml(img.filePath)}</div>
+              </div>
+            `,
+          )
+          .join('');
+      } else {
+        imgGrid.classList.add('hidden');
+        imgGrid.innerHTML = '';
+      }
     } catch (err) {
       showToast(`测试失败: ${err instanceof Error ? err.message : String(err)}`, true);
     } finally {

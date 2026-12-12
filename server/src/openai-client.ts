@@ -157,3 +157,104 @@ export async function createChatCompletion(
     usage: json.usage,
   };
 }
+
+export interface ImageGenerationParams {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  prompt: string;
+  size?: string;
+  quality?: string;
+  n?: number;
+  extraBodyJson?: string;
+  timeoutMs?: number;
+}
+
+export interface GeneratedImageItem {
+  buffer: Buffer;
+  mimeType: string;
+  revisedPrompt?: string;
+  sourceUrl?: string;
+}
+
+export async function createImageGeneration(
+  params: ImageGenerationParams,
+): Promise<GeneratedImageItem[]> {
+  const base = normalizeBaseUrl(params.baseUrl);
+  const url = `${base}/images/generations`;
+
+  const body: Record<string, unknown> = {
+    model: params.model,
+    prompt: params.prompt,
+    n: params.n ?? 1,
+  };
+  if (params.size && params.size !== 'auto') {
+    body.size = params.size;
+  }
+  if (params.quality && params.quality !== 'auto') {
+    body.quality = params.quality;
+  }
+  if (params.extraBodyJson && params.extraBodyJson.trim()) {
+    let extra: unknown;
+    try {
+      extra = JSON.parse(params.extraBodyJson);
+    } catch (err: unknown) {
+      throw new Error(
+        `Invalid extraBodyJson: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    if (extra && typeof extra === 'object' && !Array.isArray(extra)) {
+      Object.assign(body, extra);
+    }
+  }
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: buildHeaders(params.apiKey),
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(params.timeoutMs ?? 120_000),
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`Image API error (${res.status}): ${text.slice(0, 600)}`);
+  }
+
+  const json = (await res.json()) as {
+    data?: Array<{
+      b64_json?: string;
+      url?: string;
+      revised_prompt?: string;
+    }>;
+  };
+
+  const items = json.data ?? [];
+  if (items.length === 0) {
+    throw new Error('Image API returned empty data array');
+  }
+
+  const results: GeneratedImageItem[] = [];
+  for (const item of items) {
+    if (item.b64_json) {
+      results.push({
+        buffer: Buffer.from(item.b64_json, 'base64'),
+        mimeType: 'image/png',
+        revisedPrompt: item.revised_prompt,
+      });
+    } else if (item.url) {
+      const imgRes = await fetch(item.url, { signal: AbortSignal.timeout(60_000) });
+      if (!imgRes.ok) {
+        throw new Error(`Failed to download generated image (${imgRes.status})`);
+      }
+      const mimeType = imgRes.headers.get('content-type')?.split(';')[0] || 'image/png';
+      results.push({
+        buffer: Buffer.from(await imgRes.arrayBuffer()),
+        mimeType,
+        revisedPrompt: item.revised_prompt,
+        sourceUrl: item.url,
+      });
+    }
+  }
+
+  return results;
+}

@@ -254,9 +254,11 @@ server.registerTool(
         .enum(['default', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh'])
         .default('default'),
       extraBodyJson: z.string().optional(),
-      mode: z.enum(['chat', 'readonly_agent', 'write_agent']).default('readonly_agent'),
+      mode: z.enum(['chat', 'readonly_agent', 'write_agent', 'image_gen']).default('readonly_agent'),
       maxSteps: z.number().int().min(1).max(30).default(10),
       temperature: z.number().min(0).max(2).optional(),
+      imageSize: z.string().optional(),
+      imageQuality: z.string().optional(),
       enabled: z.boolean().default(true),
     },
     _meta: APP_ONLY_META,
@@ -277,6 +279,8 @@ server.registerTool(
       mode: input.mode,
       maxSteps: input.maxSteps,
       temperature: input.temperature,
+      imageSize: input.imageSize?.trim() || undefined,
+      imageQuality: input.imageQuality?.trim() || undefined,
       enabled: input.enabled,
     };
 
@@ -341,9 +345,10 @@ server.registerTool(
 
     const start = Date.now();
     const res = await runSubagent({
-      agent: { ...agent, mode: 'chat' },
+      agent: agent.mode === 'image_gen' ? agent : { ...agent, mode: 'chat' },
       provider,
       prompt,
+      includeDataUrl: true,
     });
     const durationMs = Date.now() - start;
 
@@ -493,9 +498,13 @@ server.registerTool(
         .array(z.string())
         .optional()
         .describe('Optional relative file paths inside workspace_root to attach as initial context'),
+      output_dir: z
+        .string()
+        .optional()
+        .describe('Optional relative directory inside workspace_root to save generated images (for image_gen mode, default "generated-images")'),
     },
   },
-  async ({ agent_id, prompt, workspace_root, context_files }) => {
+  async ({ agent_id, prompt, workspace_root, context_files, output_dir }) => {
     const store = await loadStore();
     const { agent, provider } = findAgentAndProvider(store, agent_id);
     const res = await runSubagent({
@@ -504,6 +513,7 @@ server.registerTool(
       prompt,
       workspaceRoot: workspace_root,
       contextFiles: context_files,
+      outputDir: output_dir,
     });
     return {
       content: [{ type: 'text', text: formatSubagentResponse(res) }],

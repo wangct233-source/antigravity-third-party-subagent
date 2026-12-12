@@ -3258,8 +3258,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path5) {
-      let input = path5;
+    function removeDotSegments(path6) {
+      let input = path6;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3333,11 +3333,11 @@ var require_utils = __commonJS({
       }
       return output.join("");
     }
-    function removeDotSegmentsRelative(path5) {
-      if (path5 === "" || path5[0] === "/") {
-        return removeDotSegments(path5);
+    function removeDotSegmentsRelative(path6) {
+      if (path6 === "" || path6[0] === "/") {
+        return removeDotSegments(path6);
       }
-      const segments = path5.split("/");
+      const segments = path6.split("/");
       const last = segments.length - 1;
       const output = [];
       let trailingDirectory = false;
@@ -3700,8 +3700,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path5 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path5 && path5 !== "/" ? path5 : void 0;
+        const path6 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path6 && path6 !== "/" ? path6 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -7238,12 +7238,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs5, exportName) {
+    function addFormats(ajv, list, fs6, exportName) {
       var _a;
       var _b;
       (_a = (_b = ajv.opts.code).formats) !== null && _a !== void 0 ? _a : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs5[f]);
+        ajv.addFormat(f, fs6[f]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -7253,8 +7253,8 @@ var require_dist = __commonJS({
 
 // src/index.ts
 import crypto2 from "node:crypto";
-import fs4 from "node:fs/promises";
-import path4 from "node:path";
+import fs5 from "node:fs/promises";
+import path5 from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // node_modules/zod/v3/external.js
@@ -7735,8 +7735,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path5, errorMaps, issueData } = params;
-  const fullPath = [...path5, ...issueData.path || []];
+  const { data, path: path6, errorMaps, issueData } = params;
+  const fullPath = [...path6, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -7852,11 +7852,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path5, key) {
+  constructor(parent, value, path6, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path5;
+    this._path = path6;
     this._key = key;
   }
   get path() {
@@ -11494,10 +11494,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path5) {
-  if (!path5)
+function getElementAtPath(obj, path6) {
+  if (!path6)
     return obj;
-  return path5.reduce((acc, key) => acc?.[key], obj);
+  return path6.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -11817,11 +11817,11 @@ function aborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path5, issues) {
+function prefixIssues(path6, issues) {
   return issues.map((iss) => {
     var _a;
     (_a = iss).path ?? (_a.path = []);
-    iss.path.unshift(path5);
+    iss.path.unshift(path6);
     return iss;
   });
 }
@@ -15234,11 +15234,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path5) {
-  if (path5.length === 0) {
+function getDotPath(path6) {
+  if (path6.length === 0) {
     return "object root";
   }
-  return path5.reduce((acc, seg, index) => {
+  return path6.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -21568,6 +21568,8 @@ var StdioServerTransport = class {
 
 // src/agent-loop.ts
 import crypto from "node:crypto";
+import fs3 from "node:fs/promises";
+import path3 from "node:path";
 
 // src/openai-client.ts
 function normalizeBaseUrl(raw) {
@@ -21671,19 +21673,142 @@ async function createChatCompletion(params) {
     usage: json.usage
   };
 }
+async function createImageGeneration(params) {
+  const base = normalizeBaseUrl(params.baseUrl);
+  const url = `${base}/images/generations`;
+  const body = {
+    model: params.model,
+    prompt: params.prompt,
+    n: params.n ?? 1
+  };
+  if (params.size && params.size !== "auto") {
+    body.size = params.size;
+  }
+  if (params.quality && params.quality !== "auto") {
+    body.quality = params.quality;
+  }
+  if (params.extraBodyJson && params.extraBodyJson.trim()) {
+    let extra;
+    try {
+      extra = JSON.parse(params.extraBodyJson);
+    } catch (err) {
+      throw new Error(
+        `Invalid extraBodyJson: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+    if (extra && typeof extra === "object" && !Array.isArray(extra)) {
+      Object.assign(body, extra);
+    }
+  }
+  const res = await fetch(url, {
+    method: "POST",
+    headers: buildHeaders(params.apiKey),
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(params.timeoutMs ?? 12e4)
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`Image API error (${res.status}): ${text.slice(0, 600)}`);
+  }
+  const json = await res.json();
+  const items = json.data ?? [];
+  if (items.length === 0) {
+    throw new Error("Image API returned empty data array");
+  }
+  const results = [];
+  for (const item of items) {
+    if (item.b64_json) {
+      results.push({
+        buffer: Buffer.from(item.b64_json, "base64"),
+        mimeType: "image/png",
+        revisedPrompt: item.revised_prompt
+      });
+    } else if (item.url) {
+      const imgRes = await fetch(item.url, { signal: AbortSignal.timeout(6e4) });
+      if (!imgRes.ok) {
+        throw new Error(`Failed to download generated image (${imgRes.status})`);
+      }
+      const mimeType = imgRes.headers.get("content-type")?.split(";")[0] || "image/png";
+      results.push({
+        buffer: Buffer.from(await imgRes.arrayBuffer()),
+        mimeType,
+        revisedPrompt: item.revised_prompt,
+        sourceUrl: item.url
+      });
+    }
+  }
+  return results;
+}
+
+// src/store.ts
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+function resolveDataDir() {
+  for (const arg of process.argv.slice(2)) {
+    if (arg.startsWith("--data_dir=")) {
+      const val = arg.slice("--data_dir=".length).trim();
+      if (val) return val;
+    }
+  }
+  return path.join(os.homedir(), ".gemini", "config", "third-party-subagent-data");
+}
+var DATA_DIR = resolveDataDir();
+var CONFIG_FILE = path.join(DATA_DIR, "config.json");
+async function loadStore() {
+  try {
+    const raw = await fs.readFile(CONFIG_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    return {
+      providers: Array.isArray(parsed.providers) ? parsed.providers : [],
+      subagents: Array.isArray(parsed.subagents) ? parsed.subagents : []
+    };
+  } catch (err) {
+    if (err?.code === "ENOENT") {
+      return { providers: [], subagents: [] };
+    }
+    throw err;
+  }
+}
+async function saveStore(data) {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  const tmpFile = `${CONFIG_FILE}.${process.pid}.tmp`;
+  await fs.writeFile(tmpFile, JSON.stringify(data, null, 2), "utf8");
+  await fs.rename(tmpFile, CONFIG_FILE);
+}
+function maskApiKey(apiKey) {
+  const trimmed = apiKey.trim();
+  if (!trimmed) return "";
+  if (trimmed.length <= 8) return "****";
+  return `${trimmed.slice(0, 4)}...${trimmed.slice(-4)}`;
+}
+function sanitizeProviderForUi(p) {
+  return {
+    id: p.id,
+    name: p.name,
+    baseUrl: p.baseUrl,
+    apiKeyMasked: maskApiKey(p.apiKey),
+    hasApiKey: Boolean(p.apiKey.trim()),
+    cachedModels: p.cachedModels ?? [],
+    lastFetchedAt: p.lastFetchedAt
+  };
+}
+function sortSubagentsByPriority(subagents) {
+  return [...subagents].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+}
 
 // src/workspace-tools.ts
 import { exec } from "node:child_process";
-import fs from "node:fs/promises";
-import path from "node:path";
+import fs2 from "node:fs/promises";
+import path2 from "node:path";
 import { promisify } from "node:util";
 var execAsync = promisify(exec);
 var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "build", ".next", "__pycache__"]);
 function resolveSafePath(workspaceRoot, relPath = ".") {
-  const root = path.resolve(workspaceRoot);
-  const resolved = path.resolve(root, relPath);
-  const rel = path.relative(root, resolved);
-  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+  const root = path2.resolve(workspaceRoot);
+  const resolved = path2.resolve(root, relPath);
+  const rel = path2.relative(root, resolved);
+  if (rel.startsWith("..") || path2.isAbsolute(rel)) {
     throw new Error(`Access denied: path "${relPath}" is outside workspace root.`);
   }
   return resolved;
@@ -21772,7 +21897,7 @@ function getToolDefinitions(mode) {
 }
 async function handleListDir(workspaceRoot, relPath = ".") {
   const dir = resolveSafePath(workspaceRoot, relPath);
-  const entries = await fs.readdir(dir, { withFileTypes: true });
+  const entries = await fs2.readdir(dir, { withFileTypes: true });
   const lines = entries.slice(0, 200).map((e) => e.isDirectory() ? `${e.name}/` : e.name);
   if (entries.length > 200) {
     lines.push(`... (${entries.length - 200} more entries omitted)`);
@@ -21781,7 +21906,7 @@ async function handleListDir(workspaceRoot, relPath = ".") {
 }
 async function handleReadFile(workspaceRoot, relPath, startLine, endLine) {
   const file = resolveSafePath(workspaceRoot, relPath);
-  const raw = await fs.readFile(file, "utf8");
+  const raw = await fs2.readFile(file, "utf8");
   const lines = raw.split(/\r?\n/);
   const start = Math.max(1, startLine ?? 1);
   const end = Math.min(lines.length, endLine ?? Math.min(lines.length, start + 399));
@@ -21802,22 +21927,22 @@ async function handleGrepSearch(workspaceRoot, pattern, relPath = ".") {
   const matches = [];
   async function walk(dir) {
     if (matches.length >= 50) return;
-    const entries = await fs.readdir(dir, { withFileTypes: true });
+    const entries = await fs2.readdir(dir, { withFileTypes: true });
     for (const entry of entries) {
       if (matches.length >= 50) break;
       if (SKIP_DIRS.has(entry.name)) continue;
-      const full = path.join(dir, entry.name);
+      const full = path2.join(dir, entry.name);
       if (entry.isDirectory()) {
         await walk(full);
       } else if (entry.isFile()) {
-        const stat = await fs.stat(full).catch(() => null);
+        const stat = await fs2.stat(full).catch(() => null);
         if (!stat || stat.size > 512 * 1024) continue;
-        const content = await fs.readFile(full, "utf8").catch(() => null);
+        const content = await fs2.readFile(full, "utf8").catch(() => null);
         if (!content || content.includes("\0")) continue;
         const lines = content.split(/\r?\n/);
         for (let i = 0; i < lines.length; i++) {
           if (regex.test(lines[i])) {
-            const rel = path.relative(workspaceRoot, full);
+            const rel = path2.relative(workspaceRoot, full);
             matches.push(`${rel}:${i + 1}: ${lines[i].trim().slice(0, 200)}`);
             if (matches.length >= 50) break;
           }
@@ -21860,8 +21985,8 @@ async function executeWorkspaceTool(mode, workspaceRoot, toolName, rawArgs) {
           return "Error: write_file is disabled in readonly mode.";
         }
         const file = resolveSafePath(workspaceRoot, String(args.path ?? ""));
-        await fs.mkdir(path.dirname(file), { recursive: true });
-        await fs.writeFile(file, String(args.content ?? ""), "utf8");
+        await fs2.mkdir(path2.dirname(file), { recursive: true });
+        await fs2.writeFile(file, String(args.content ?? ""), "utf8");
         return `Successfully wrote ${String(args.path ?? "")}`;
       }
       case "run_command": {
@@ -21869,7 +21994,7 @@ async function executeWorkspaceTool(mode, workspaceRoot, toolName, rawArgs) {
           return "Error: run_command is disabled in readonly mode.";
         }
         const { stdout, stderr } = await execAsync(String(args.command ?? ""), {
-          cwd: path.resolve(workspaceRoot),
+          cwd: path2.resolve(workspaceRoot),
           timeout: 3e4,
           maxBuffer: 512 * 1024
         });
@@ -21900,9 +22025,68 @@ function saveSession(state) {
 function getSession(sessionId) {
   return sessions.get(sessionId);
 }
+function resolveImageOutputDir(workspaceRoot, outputDir) {
+  const rel = (outputDir?.trim() || "generated-images").replace(/^[/\\]+/, "");
+  if (!workspaceRoot) {
+    return path3.join(DATA_DIR, "generated-images");
+  }
+  const root = path3.resolve(workspaceRoot);
+  const resolved = path3.resolve(root, rel);
+  const diff = path3.relative(root, resolved);
+  if (diff.startsWith("..") || path3.isAbsolute(diff)) {
+    throw new Error(`Access denied: output_dir "${outputDir}" is outside workspace root.`);
+  }
+  return resolved;
+}
 async function runSubagent(input) {
   const { agent, provider, prompt, workspaceRoot, contextFiles } = input;
   const sessionId = input.sessionId ?? crypto.randomUUID();
+  if (agent.mode === "image_gen") {
+    const finalPrompt = agent.systemPrompt.trim() ? `${agent.systemPrompt.trim()}
+
+${prompt}` : prompt;
+    const rawImages = await createImageGeneration({
+      baseUrl: provider.baseUrl,
+      apiKey: provider.apiKey,
+      model: agent.model,
+      prompt: finalPrompt,
+      size: agent.imageSize,
+      quality: agent.imageQuality,
+      extraBodyJson: agent.extraBodyJson
+    });
+    const outDir = resolveImageOutputDir(workspaceRoot, input.outputDir);
+    await fs3.mkdir(outDir, { recursive: true });
+    const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-");
+    const generatedImages = [];
+    for (let i = 0; i < rawImages.length; i++) {
+      const item = rawImages[i];
+      const ext = item.mimeType.includes("jpeg") || item.mimeType.includes("jpg") ? "jpg" : item.mimeType.includes("webp") ? "webp" : "png";
+      const fileName = `img-${stamp}-${i + 1}.${ext}`;
+      const filePath = path3.join(outDir, fileName);
+      await fs3.writeFile(filePath, item.buffer);
+      generatedImages.push({
+        filePath,
+        mimeType: item.mimeType,
+        revisedPrompt: item.revisedPrompt,
+        dataUrl: input.includeDataUrl ? `data:${item.mimeType};base64,${item.buffer.toString("base64")}` : void 0
+      });
+    }
+    const summaryLines = generatedImages.map(
+      (img, idx) => `Image ${idx + 1}: ${img.filePath}${img.revisedPrompt ? `
+Revised prompt: ${img.revisedPrompt}` : ""}`
+    );
+    return {
+      sessionId,
+      agentId: agent.id,
+      agentName: agent.name,
+      model: agent.model,
+      content: summaryLines.join("\n\n"),
+      generatedImages,
+      stepsUsed: 1,
+      toolCallLog: [],
+      usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
+    };
+  }
   const existing = input.sessionId ? sessions.get(input.sessionId) : void 0;
   let messages;
   if (existing) {
@@ -22014,77 +22198,20 @@ ${snippets.join("\n\n")}`;
   };
 }
 
-// src/store.ts
-import fs2 from "node:fs/promises";
-import os from "node:os";
-import path2 from "node:path";
-function resolveDataDir() {
-  for (const arg of process.argv.slice(2)) {
-    if (arg.startsWith("--data_dir=")) {
-      const val = arg.slice("--data_dir=".length).trim();
-      if (val) return val;
-    }
-  }
-  return path2.join(os.homedir(), ".gemini", "config", "third-party-subagent-data");
-}
-var DATA_DIR = resolveDataDir();
-var CONFIG_FILE = path2.join(DATA_DIR, "config.json");
-async function loadStore() {
-  try {
-    const raw = await fs2.readFile(CONFIG_FILE, "utf8");
-    const parsed = JSON.parse(raw);
-    return {
-      providers: Array.isArray(parsed.providers) ? parsed.providers : [],
-      subagents: Array.isArray(parsed.subagents) ? parsed.subagents : []
-    };
-  } catch (err) {
-    if (err?.code === "ENOENT") {
-      return { providers: [], subagents: [] };
-    }
-    throw err;
-  }
-}
-async function saveStore(data) {
-  await fs2.mkdir(DATA_DIR, { recursive: true });
-  const tmpFile = `${CONFIG_FILE}.${process.pid}.tmp`;
-  await fs2.writeFile(tmpFile, JSON.stringify(data, null, 2), "utf8");
-  await fs2.rename(tmpFile, CONFIG_FILE);
-}
-function maskApiKey(apiKey) {
-  const trimmed = apiKey.trim();
-  if (!trimmed) return "";
-  if (trimmed.length <= 8) return "****";
-  return `${trimmed.slice(0, 4)}...${trimmed.slice(-4)}`;
-}
-function sanitizeProviderForUi(p) {
-  return {
-    id: p.id,
-    name: p.name,
-    baseUrl: p.baseUrl,
-    apiKeyMasked: maskApiKey(p.apiKey),
-    hasApiKey: Boolean(p.apiKey.trim()),
-    cachedModels: p.cachedModels ?? [],
-    lastFetchedAt: p.lastFetchedAt
-  };
-}
-function sortSubagentsByPriority(subagents) {
-  return [...subagents].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
-}
-
 // src/updater.ts
 import { execFile } from "node:child_process";
-import fs3 from "node:fs/promises";
+import fs4 from "node:fs/promises";
 import os2 from "node:os";
-import path3 from "node:path";
+import path4 from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify as promisify2 } from "node:util";
 var execFileAsync = promisify2(execFile);
-var __dirname = path3.dirname(fileURLToPath(import.meta.url));
-var PLUGIN_ROOT = path3.resolve(__dirname, "../..");
+var __dirname = path4.dirname(fileURLToPath(import.meta.url));
+var PLUGIN_ROOT = path4.resolve(__dirname, "../..");
 var GITHUB_REPO = "wangct233-source/antigravity-third-party-subagent";
 async function getCurrentVersion() {
   try {
-    const raw = await fs3.readFile(path3.join(PLUGIN_ROOT, "plugin.json"), "utf8");
+    const raw = await fs4.readFile(path4.join(PLUGIN_ROOT, "plugin.json"), "utf8");
     const parsed = JSON.parse(raw);
     return parsed.version?.trim() || "0.0.0";
   } catch {
@@ -22130,23 +22257,23 @@ async function checkForUpdates() {
   };
 }
 async function copyDirOverwrite(srcDir, destDir) {
-  await fs3.mkdir(destDir, { recursive: true });
-  const entries = await fs3.readdir(srcDir, { withFileTypes: true });
+  await fs4.mkdir(destDir, { recursive: true });
+  const entries = await fs4.readdir(srcDir, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "config.json") {
       continue;
     }
-    const srcPath = path3.join(srcDir, entry.name);
-    const destPath = path3.join(destDir, entry.name);
+    const srcPath = path4.join(srcDir, entry.name);
+    const destPath = path4.join(destDir, entry.name);
     if (entry.isDirectory()) {
       await copyDirOverwrite(srcPath, destPath);
     } else {
-      await fs3.copyFile(srcPath, destPath);
+      await fs4.copyFile(srcPath, destPath);
     }
   }
 }
 async function extractZip(zipPath, destDir) {
-  await fs3.mkdir(destDir, { recursive: true });
+  await fs4.mkdir(destDir, { recursive: true });
   if (process.platform === "win32") {
     await execFileAsync(
       "powershell.exe",
@@ -22173,9 +22300,9 @@ async function applyHotUpdate(assetUrl) {
   if (!targetUrl) {
     throw new Error("No downloadable release .zip asset found.");
   }
-  const tmpDir = await fs3.mkdtemp(path3.join(os2.tmpdir(), "ag-subagent-update-"));
-  const zipPath = path3.join(tmpDir, "release.zip");
-  const extractDir = path3.join(tmpDir, "extracted");
+  const tmpDir = await fs4.mkdtemp(path4.join(os2.tmpdir(), "ag-subagent-update-"));
+  const zipPath = path4.join(tmpDir, "release.zip");
+  const extractDir = path4.join(tmpDir, "extracted");
   try {
     const res = await fetch(targetUrl, {
       headers: { "User-Agent": "antigravity-third-party-subagent-updater" },
@@ -22185,15 +22312,15 @@ async function applyHotUpdate(assetUrl) {
       throw new Error(`Failed to download update (${res.status})`);
     }
     const buf = Buffer.from(await res.arrayBuffer());
-    await fs3.writeFile(zipPath, buf);
+    await fs4.writeFile(zipPath, buf);
     await extractZip(zipPath, extractDir);
-    const extractedEntries = await fs3.readdir(extractDir, { withFileTypes: true });
+    const extractedEntries = await fs4.readdir(extractDir, { withFileTypes: true });
     let sourceRoot = extractDir;
     const nested = extractedEntries.find(
       (e) => e.isDirectory() && e.name === "third-party-subagent"
     );
     if (nested) {
-      sourceRoot = path3.join(extractDir, nested.name);
+      sourceRoot = path4.join(extractDir, nested.name);
     }
     await copyDirOverwrite(sourceRoot, PLUGIN_ROOT);
     const newVersion = await getCurrentVersion();
@@ -22224,20 +22351,20 @@ async function applyHotUpdate(assetUrl) {
       restartedMcp
     };
   } finally {
-    await fs3.rm(tmpDir, { recursive: true, force: true }).catch(() => {
+    await fs4.rm(tmpDir, { recursive: true, force: true }).catch(() => {
     });
   }
 }
 
 // src/index.ts
-var __dirname2 = path4.dirname(fileURLToPath2(import.meta.url));
+var __dirname2 = path5.dirname(fileURLToPath2(import.meta.url));
 var APP_URI = "ui://subagent-hub/app.html";
-var DEFAULT_HTML_PATH = path4.resolve(__dirname2, "../../ui/dist/index.html");
+var DEFAULT_HTML_PATH = path5.resolve(__dirname2, "../../ui/dist/index.html");
 async function loadUiHtml() {
   const customPath = process.env.SUBAGENT_HUB_HTML?.trim();
   const target = customPath || DEFAULT_HTML_PATH;
   try {
-    return await fs4.readFile(target, "utf8");
+    return await fs5.readFile(target, "utf8");
   } catch {
     return "<!doctype html><html><body><h3>Subagent Hub UI not built yet.</h3><p>Run npm run build in ui/</p></body></html>";
   }
@@ -22446,9 +22573,11 @@ server.registerTool(
       priority: external_exports.number().min(1).max(100).default(50),
       reasoningEffort: external_exports.enum(["default", "none", "minimal", "low", "medium", "high", "xhigh"]).default("default"),
       extraBodyJson: external_exports.string().optional(),
-      mode: external_exports.enum(["chat", "readonly_agent", "write_agent"]).default("readonly_agent"),
+      mode: external_exports.enum(["chat", "readonly_agent", "write_agent", "image_gen"]).default("readonly_agent"),
       maxSteps: external_exports.number().int().min(1).max(30).default(10),
       temperature: external_exports.number().min(0).max(2).optional(),
+      imageSize: external_exports.string().optional(),
+      imageQuality: external_exports.string().optional(),
       enabled: external_exports.boolean().default(true)
     },
     _meta: APP_ONLY_META
@@ -22469,6 +22598,8 @@ server.registerTool(
       mode: input.mode,
       maxSteps: input.maxSteps,
       temperature: input.temperature,
+      imageSize: input.imageSize?.trim() || void 0,
+      imageQuality: input.imageQuality?.trim() || void 0,
       enabled: input.enabled
     };
     if (idx >= 0) {
@@ -22528,9 +22659,10 @@ server.registerTool(
     }
     const start = Date.now();
     const res = await runSubagent({
-      agent: { ...agent, mode: "chat" },
+      agent: agent.mode === "image_gen" ? agent : { ...agent, mode: "chat" },
       provider,
-      prompt
+      prompt,
+      includeDataUrl: true
     });
     const durationMs = Date.now() - start;
     return {
@@ -22654,10 +22786,11 @@ server.registerTool(
       agent_id: external_exports.string().min(1).describe("Subagent id or name from subagent_list"),
       prompt: external_exports.string().min(1).describe("Clear task instructions and expected output"),
       workspace_root: external_exports.string().optional().describe("Absolute workspace path (required for readonly_agent or write_agent modes)"),
-      context_files: external_exports.array(external_exports.string()).optional().describe("Optional relative file paths inside workspace_root to attach as initial context")
+      context_files: external_exports.array(external_exports.string()).optional().describe("Optional relative file paths inside workspace_root to attach as initial context"),
+      output_dir: external_exports.string().optional().describe('Optional relative directory inside workspace_root to save generated images (for image_gen mode, default "generated-images")')
     }
   },
-  async ({ agent_id, prompt, workspace_root, context_files }) => {
+  async ({ agent_id, prompt, workspace_root, context_files, output_dir }) => {
     const store = await loadStore();
     const { agent, provider } = findAgentAndProvider(store, agent_id);
     const res = await runSubagent({
@@ -22665,7 +22798,8 @@ server.registerTool(
       provider,
       prompt,
       workspaceRoot: workspace_root,
-      contextFiles: context_files
+      contextFiles: context_files,
+      outputDir: output_dir
     });
     return {
       content: [{ type: "text", text: formatSubagentResponse(res) }]

@@ -1,5 +1,8 @@
 import crypto from 'node:crypto';
-import { createChatCompletion } from './openai-client.js';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { createChatCompletion, createImageGeneration } from './openai-client.js';
+import { DATA_DIR } from './store.js';
 import type { ChatMessage, ProviderConfig, SubagentConfig } from './types.js';
 import {
   executeWorkspaceTool,
@@ -37,7 +40,16 @@ export interface RunSubagentInput {
   prompt: string;
   workspaceRoot?: string;
   contextFiles?: string[];
+  outputDir?: string;
+  includeDataUrl?: boolean;
   sessionId?: string;
+}
+
+export interface GeneratedImageResult {
+  filePath: string;
+  mimeType: string;
+  revisedPrompt?: string;
+  dataUrl?: string;
 }
 
 export interface RunSubagentOutput {
@@ -47,6 +59,7 @@ export interface RunSubagentOutput {
   model: string;
   content: string;
   reasoningContent?: string;
+  generatedImages?: GeneratedImageResult[];
   stepsUsed: number;
   toolCallLog: string[];
   usage: {
@@ -56,9 +69,81 @@ export interface RunSubagentOutput {
   };
 }
 
+function resolveImageOutputDir(workspaceRoot: string | undefined, outputDir?: string): string {
+  const rel = (outputDir?.trim() || 'generated-images').replace(/^[/\\]+/, '');
+  if (!workspaceRoot) {
+    return path.join(DATA_DIR, 'generated-images');
+  }
+  const root = path.resolve(workspaceRoot);
+  const resolved = path.resolve(root, rel);
+  const diff = path.relative(root, resolved);
+  if (diff.startsWith('..') || path.isAbsolute(diff)) {
+    throw new Error(`Access denied: output_dir "${outputDir}" is outside workspace root.`);
+  }
+  return resolved;
+}
+
 export async function runSubagent(input: RunSubagentInput): Promise<RunSubagentOutput> {
   const { agent, provider, prompt, workspaceRoot, contextFiles } = input;
   const sessionId = input.sessionId ?? crypto.randomUUID();
+
+  if (agent.mode === 'image_gen') {
+    const finalPrompt = agent.systemPrompt.trim()
+      ? `${agent.systemPrompt.trim()}\n\n${prompt}`
+      : prompt;
+    const rawImages = await createImageGeneration({
+      baseUrl: provider.baseUrl,
+      apiKey: provider.apiKey,
+      model: agent.model,
+      prompt: finalPrompt,
+      size: agent.imageSize,
+      quality: agent.imageQuality,
+      extraBodyJson: agent.extraBodyJson,
+    });
+
+    const outDir = resolveImageOutputDir(workspaceRoot, input.outputDir);
+    await fs.mkdir(outDir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const generatedImages: GeneratedImageResult[] = [];
+
+    for (let i = 0; i < rawImages.length; i++) {
+      const item = rawImages[i];
+      const ext = item.mimeType.includes('jpeg') || item.mimeType.includes('jpg')
+        ? 'jpg'
+        : item.mimeType.includes('webp')
+          ? 'webp'
+          : 'png';
+      const fileName = `img-${stamp}-${i + 1}.${ext}`;
+      const filePath = path.join(outDir, fileName);
+      await fs.writeFile(filePath, item.buffer);
+      generatedImages.push({
+        filePath,
+        mimeType: item.mimeType,
+        revisedPrompt: item.revisedPrompt,
+        dataUrl: input.includeDataUrl
+          ? `data:${item.mimeType};base64,${item.buffer.toString('base64')}`
+          : undefined,
+      });
+    }
+
+    const summaryLines = generatedImages.map(
+      (img, idx) =>
+        `Image ${idx + 1}: ${img.filePath}${img.revisedPrompt ? `\nRevised prompt: ${img.revisedPrompt}` : ''}`,
+    );
+
+    return {
+      sessionId,
+      agentId: agent.id,
+      agentName: agent.name,
+      model: agent.model,
+      content: summaryLines.join('\n\n'),
+      generatedImages,
+      stepsUsed: 1,
+      toolCallLog: [],
+      usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+    };
+  }
+
   const existing = input.sessionId ? sessions.get(input.sessionId) : undefined;
 
   let messages: ChatMessage[];

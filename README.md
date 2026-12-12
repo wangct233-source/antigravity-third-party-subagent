@@ -15,10 +15,11 @@ It includes a **full-page sidebar UI** (`子代理中心`, right below Plugins) 
   - The main agent calls `subagent_list` (sorted by priority descending) to pick the highest-priority matching subagent and fall back if needed.
 - **Reasoning / Thinking Depth Control**:
   - Configure `reasoning_effort` (`default`, `none`, `minimal`, `low`, `medium`, `high`, `xhigh`) plus optional `extraBodyJson` (e.g., `{"enable_thinking": true}`).
-- **Three Permission Modes**:
+- **Four Permission Modes**:
   - `chat`: Pure conversation / review (fast, no workspace tools).
   - `readonly_agent`: Sandboxed read-only workspace tools (`list_dir`, `read_file`, `grep_search`) in a multi-step tool-calling loop.
   - `write_agent`: Adds `write_file` and `run_command` inside `workspace_root`.
+  - `image_gen`: Calls OpenAI-compatible `/images/generations` (supports `size`, `quality`, and custom `extraBodyJson`), saves generated images to disk, and previews them in the Quick Test UI.
 - **Parallel & Multi-turn Execution**: Supports `subagent_run`, `subagent_continue` (session memory), and `subagent_parallel` (concurrent multi-model review).
 - **Zero-Config Ready**: Both `server/dist/index.mjs` and `ui/dist/index.html` are pre-bundled in this repository—only Node.js (v18+) is required.
 

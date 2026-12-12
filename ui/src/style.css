@@ -451,3 +451,30 @@ textarea {
 .hidden {
   display: none !important;
 }
+
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.image-card {
+  border: 1px solid var(--color-border-primary, #d0d7de);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-background-primary, #ffffff);
+}
+
+.image-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.image-card .image-path {
+  padding: 6px 8px;
+  font-size: 11px;
+  color: var(--color-text-secondary, #656d76);
+  word-break: break-all;
+}

@@ -7,7 +7,7 @@ export type ReasoningEffort =
   | 'high'
   | 'xhigh';
 
-export type SubagentMode = 'chat' | 'readonly_agent' | 'write_agent';
+export type SubagentMode = 'chat' | 'readonly_agent' | 'write_agent' | 'image_gen';
 
 export interface ProviderConfig {
   id: string;
@@ -31,6 +31,8 @@ export interface SubagentConfig {
   mode: SubagentMode;
   maxSteps: number;
   temperature?: number;
+  imageSize?: string;
+  imageQuality?: string;
   enabled: boolean;
 }
 

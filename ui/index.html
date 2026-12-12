@@ -52,6 +52,31 @@
             <h3 id="subagent-form-title">新建子代理</h3>
             <form id="subagent-form">
               <input type="hidden" id="sa-id" />
+              <div id="sa-image-options" class="grid-2 hidden">
+                <div class="field">
+                  <label for="sa-image-size">生图分辨率 (Size)</label>
+                  <select id="sa-image-size">
+                    <option value="auto">默认 (auto)</option>
+                    <option value="1024x1024">1024x1024 (1:1)</option>
+                    <option value="1792x1024">1792x1024 (16:9 横图)</option>
+                    <option value="1024x1792">1024x1792 (9:16 竖图)</option>
+                    <option value="1536x1024">1536x1024 (3:2)</option>
+                    <option value="1024x1536">1024x1536 (2:3)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sa-image-quality">生图画质 (Quality)</label>
+                  <select id="sa-image-quality">
+                    <option value="auto">默认 (auto)</option>
+                    <option value="standard">标准 (standard)</option>
+                    <option value="hd">高清 (hd)</option>
+                    <option value="low">低 (low)</option>
+                    <option value="medium">中 (medium)</option>
+                    <option value="high">高 (high)</option>
+                  </select>
+                </div>
+              </div>
+
               <div class="grid-2">
                 <div class="field">
                   <label for="sa-name">子代理名称 *</label>
@@ -76,6 +101,31 @@
                   required
                   placeholder="例如：擅长复杂逻辑推理与安全漏洞排查，适合在修改核心代码前进行深度评审"
                 />
+              </div>
+
+              <div id="sa-image-options" class="grid-2 hidden">
+                <div class="field">
+                  <label for="sa-image-size">生图分辨率 (Size)</label>
+                  <select id="sa-image-size">
+                    <option value="auto">默认 (auto)</option>
+                    <option value="1024x1024">1024x1024 (1:1)</option>
+                    <option value="1792x1024">1792x1024 (16:9 横图)</option>
+                    <option value="1024x1792">1024x1792 (9:16 竖图)</option>
+                    <option value="1536x1024">1536x1024 (3:2)</option>
+                    <option value="1024x1536">1024x1536 (2:3)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sa-image-quality">生图画质 (Quality)</label>
+                  <select id="sa-image-quality">
+                    <option value="auto">默认 (auto)</option>
+                    <option value="standard">标准 (standard)</option>
+                    <option value="hd">高清 (hd)</option>
+                    <option value="low">低 (low)</option>
+                    <option value="medium">中 (medium)</option>
+                    <option value="high">高 (high)</option>
+                  </select>
+                </div>
               </div>
 
               <div class="grid-2">
@@ -118,11 +168,37 @@
                     <option value="readonly_agent">只读代码库 (readonly_agent)</option>
                     <option value="chat">纯对话评审 (chat)</option>
                     <option value="write_agent">可读写与命令 (write_agent)</option>
+                    <option value="image_gen">生图模型 (image_gen)</option>
                   </select>
                 </div>
                 <div class="field">
                   <label for="sa-max-steps">最大工具步数</label>
                   <input id="sa-max-steps" type="number" min="1" max="30" value="10" />
+                </div>
+              </div>
+
+              <div id="sa-image-options" class="grid-2 hidden">
+                <div class="field">
+                  <label for="sa-image-size">生图分辨率 (Size)</label>
+                  <select id="sa-image-size">
+                    <option value="auto">默认 (auto)</option>
+                    <option value="1024x1024">1024x1024 (1:1)</option>
+                    <option value="1792x1024">1792x1024 (16:9 横图)</option>
+                    <option value="1024x1792">1024x1792 (9:16 竖图)</option>
+                    <option value="1536x1024">1536x1024 (3:2)</option>
+                    <option value="1024x1536">1024x1536 (2:3)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sa-image-quality">生图画质 (Quality)</label>
+                  <select id="sa-image-quality">
+                    <option value="auto">默认 (auto)</option>
+                    <option value="standard">标准 (standard)</option>
+                    <option value="hd">高清 (hd)</option>
+                    <option value="low">低 (low)</option>
+                    <option value="medium">中 (medium)</option>
+                    <option value="high">高 (high)</option>
+                  </select>
                 </div>
               </div>
 
@@ -175,6 +251,31 @@
             <h3 id="provider-form-title">添加 API 服务商</h3>
             <form id="provider-form">
               <input type="hidden" id="pv-id" />
+              <div id="sa-image-options" class="grid-2 hidden">
+                <div class="field">
+                  <label for="sa-image-size">生图分辨率 (Size)</label>
+                  <select id="sa-image-size">
+                    <option value="auto">默认 (auto)</option>
+                    <option value="1024x1024">1024x1024 (1:1)</option>
+                    <option value="1792x1024">1792x1024 (16:9 横图)</option>
+                    <option value="1024x1792">1024x1792 (9:16 竖图)</option>
+                    <option value="1536x1024">1536x1024 (3:2)</option>
+                    <option value="1024x1536">1024x1536 (2:3)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sa-image-quality">生图画质 (Quality)</label>
+                  <select id="sa-image-quality">
+                    <option value="auto">默认 (auto)</option>
+                    <option value="standard">标准 (standard)</option>
+                    <option value="hd">高清 (hd)</option>
+                    <option value="low">低 (low)</option>
+                    <option value="medium">中 (medium)</option>
+                    <option value="high">高 (high)</option>
+                  </select>
+                </div>
+              </div>
+
               <div class="grid-2">
                 <div class="field">
                   <label for="pv-name">名称 *</label>
@@ -246,6 +347,7 @@
               <pre id="test-reasoning-text"></pre>
             </details>
             <pre id="test-result-text" class="result-text"></pre>
+            <div id="test-image-grid" class="image-grid hidden"></div>
           </div>
         </section>
       </main>
